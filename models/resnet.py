@@ -2,8 +2,23 @@ import torch.nn as nn
 import torch.nn.functional as F
 # import math
 # from torch.nn import init
+class CBN(nn.Module):
+    def __init__(self,num_features):
+        super(CBN,self).__init__()
+        self.bn1=nn.BatchNorm2d(num_features)
+        self.GN=nn.GroupNorm(32,num_features,affine=False)
+        # self.GN = nn.GroupNorm(num_features//2, num_features, affine=False)  #more groups better performance
+        self.BN_CBN=nn.BatchNorm2d(num_features)
+        # self.Layernorm=nn.LayerNorm()
 
+    def forward(self,x):
+        self.bn1(x)
+        x=self.GN(x)
+        x=self.BN_CBN(x)
+        return x
 
+norm_layer=nn.BatchNorm2d
+# norm_layer=CBN
 def conv3x3(in_planes, out_planes, stride=1):
     return nn.Conv2d(in_planes, out_planes, kernel_size=3, stride=stride, padding=1, bias=False)
 
@@ -14,17 +29,18 @@ class PreActBlock(nn.Module):
 
     def __init__(self, in_planes, planes, stride=1, droprate=0):
         super(PreActBlock, self).__init__()
-        self.bn1 = nn.BatchNorm2d(in_planes)
+        self.bn1 = norm_layer(in_planes)
         self.conv1 = conv3x3(in_planes, planes, stride)
         self.drop = nn.Dropout(p=droprate) if droprate > 0 else None
-        self.bn2 = nn.BatchNorm2d(planes)
-        self.conv2 = conv3x3(planes, planes)
-
+        self.bn2 = norm_layer(planes)
         if stride != 1 or in_planes != self.expansion*planes:
             self.shortcut = nn.Sequential(
                 nn.Conv2d(in_planes, self.expansion*planes,
                           kernel_size=1, stride=stride, bias=False)
             )
+
+        self.conv2 = conv3x3(planes, planes)
+
 
     def forward(self, x):
         x = self.bn1(x)
@@ -45,12 +61,12 @@ class PreActBottleneck(nn.Module):
 
     def __init__(self, in_planes, planes, stride=1, droprate=None):
         super(PreActBottleneck, self).__init__()
-        self.bn1 = nn.BatchNorm2d(in_planes)
+        self.bn1 = norm_layer(in_planes)
         self.conv1 = nn.Conv2d(in_planes, planes, kernel_size=1, bias=False)
-        self.bn2 = nn.BatchNorm2d(planes)
+        self.bn2 = norm_layer(planes)
         self.conv2 = nn.Conv2d(planes, planes, kernel_size=3,
                                stride=stride, padding=1, bias=False)
-        self.bn3 = nn.BatchNorm2d(planes)
+        self.bn3 = norm_layer(planes)
         self.conv3 = nn.Conv2d(planes, self.expansion *
                                planes, kernel_size=1, bias=False)
 
@@ -81,7 +97,7 @@ class PreActResNet(nn.Module):
         self.stage2 = self._make_layer(block, 128, num_blocks[1], stride=2)
         self.stage3 = self._make_layer(block, 256, num_blocks[2], stride=2)
         self.stage4 = self._make_layer(block, 512, num_blocks[3], stride=2)
-        self.bn_last = nn.BatchNorm2d(last_planes)
+        self.bn_last = norm_layer(last_planes)
         self.last = nn.Linear(last_planes, num_classes)  # last layer
 
     def _make_layer(self, block, planes, num_blocks, stride):
@@ -139,7 +155,7 @@ class PreActResNet_cifar(nn.Module):
             block, filters[1], num_blocks[1], stride=2, droprate=droprate)
         self.stage3 = self._make_layer(
             block, filters[2], num_blocks[2], stride=2, droprate=droprate)
-        self.bn_last = nn.BatchNorm2d(last_planes)
+        self.bn_last = norm_layer(last_planes)
         self.last = nn.Linear(last_planes, num_classes, bias=False)
 
         """

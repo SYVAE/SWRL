@@ -14,6 +14,7 @@ def SplitGen(train_dataset, val_dataset, first_split_sz=2, other_split_sz=2, ran
     :param remap_class: (bool) Ex: remap classes in a split from [2,4,6 ...] to [0,1,2 ...]
     :return: train_loaders {task_name:loader}, val_loaders {task_name:loader}, out_dim {task_name:num_classes}
     '''
+    print(train_dataset.number_classes, val_dataset.number_classes)
     assert train_dataset.number_classes == val_dataset.number_classes, 'Train/Val has different number of classes'
     num_classes = train_dataset.number_classes
 

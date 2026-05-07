@@ -85,7 +85,10 @@ def CIFAR100(dataroot, train_aug=False):
         transforms.ToTensor(),
         normalize,
     ])
-    train_transform = val_transform
+    train_transform =  transforms.Compose([
+        transforms.ToTensor(),
+        normalize,
+    ])
     if train_aug:
         train_transform = transforms.Compose([
             transforms.RandomCrop(32, padding=4),
@@ -116,30 +119,35 @@ def CIFAR100(dataroot, train_aug=False):
 def TinyImageNet(dataroot, train_aug=False):
     traindir = os.path.join(dataroot, 'train')
     valdir = os.path.join(dataroot, 'val')
-    normalize = transforms.Normalize(
-        mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])
+    # normalize = transforms.Normalize(
+    #     mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])
 
-    val_transform = transforms.Compose([
+    normalize = transforms.Normalize(mean=(0.4914, 0.4822, 0.4465), std=(0.2023, 0.1994, 0.2010))
+
+    ##
+    train_transform = transforms.Compose([
+        transforms.RandomResizedCrop(224, interpolation=3),
+        transforms.RandomHorizontalFlip(),
+        transforms.ColorJitter(brightness=63 / 255),
         transforms.ToTensor(),
         normalize,
     ])
-    train_transform = val_transform
-    if train_aug:
-        train_transform = transforms.Compose([
-            transforms.RandomCrop(64, padding=4),
-            transforms.RandomHorizontalFlip(),
-            transforms.ToTensor(),
-            normalize,
-        ])
+    val_transform = transforms.Compose([
+        transforms.Resize(256, interpolation=3),
+        transforms.CenterCrop(224),
+        transforms.ToTensor(),
+        normalize,
+    ])
     train_dataset = torchvision.datasets.ImageFolder(
         root=traindir,
         transform=train_transform
     )
     train_dataset = CacheClassLabel(train_dataset)
-
+    print(valdir)
     val_dataset = torchvision.datasets.ImageFolder(
         root=valdir,
         transform=val_transform
     )
+    print(len(val_dataset))
     val_dataset = CacheClassLabel(val_dataset)
     return train_dataset, val_dataset
